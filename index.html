@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>書寫貼文骨架產生器</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f7f3ec;
+      --panel: #fffdf9;
+      --text: #2d2924;
+      --muted: #7d7265;
+      --line: #e8ded1;
+      --accent: #8a5f3d;
+      --accent-dark: #6f482a;
+      --accent-soft: #f0e2d2;
+      --shadow: 0 24px 60px rgba(82, 60, 37, 0.11);
+      --radius-lg: 28px;
+      --radius-md: 18px;
+      --radius-sm: 12px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at top left, rgba(255, 255, 255, 0.9), transparent 34rem),
+        linear-gradient(135deg, #fbf7ef 0%, var(--bg) 58%, #efe4d7 100%);
+      color: var(--text);
+      font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, -apple-system, sans-serif;
+      line-height: 1.8;
+    }
+
+    .page {
+      width: min(1080px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 64px 0 72px;
+    }
+
+    .hero {
+      max-width: 760px;
+      margin-bottom: 34px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0 0 14px;
+      color: var(--accent-dark);
+      font-size: 0.92rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+    }
+
+    .eyebrow::before {
+      content: "";
+      width: 34px;
+      height: 1px;
+      background: var(--accent);
+    }
+
+    h1 {
+      margin: 0;
+      font-family: Georgia, "Times New Roman", "Noto Serif TC", serif;
+      font-size: clamp(2.3rem, 6vw, 4.8rem);
+      font-weight: 500;
+      letter-spacing: -0.055em;
+      line-height: 1.06;
+    }
+
+    .lead {
+      max-width: 660px;
+      margin: 22px 0 0;
+      color: var(--muted);
+      font-size: clamp(1rem, 2vw, 1.18rem);
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 0.94fr) minmax(340px, 1.06fr);
+      gap: 28px;
+      align-items: start;
+    }
+
+    .card {
+      background: rgba(255, 253, 249, 0.92);
+      border: 1px solid rgba(232, 222, 209, 0.9);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(16px);
+    }
+
+    .input-card {
+      position: sticky;
+      top: 28px;
+      padding: 30px;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 12px;
+      font-weight: 700;
+      font-size: 1.08rem;
+    }
+
+    .hint {
+      margin: 0 0 18px;
+      color: var(--muted);
+      font-size: 0.96rem;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 320px;
+      resize: vertical;
+      padding: 22px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+      background: #fffaf2;
+      color: var(--text);
+      font: inherit;
+      font-size: 1.05rem;
+      line-height: 1.9;
+      outline: none;
+      transition: border-color 180ms ease, box-shadow 180ms ease, background 180ms ease;
+    }
+
+    textarea::placeholder {
+      color: #aa9d8e;
+    }
+
+    textarea:focus {
+      border-color: rgba(138, 95, 61, 0.65);
+      background: #fffdf8;
+      box-shadow: 0 0 0 4px rgba(138, 95, 61, 0.12);
+    }
+
+    .controls {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      margin-top: 18px;
+    }
+
+    button {
+      border: 0;
+      border-radius: 999px;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 180ms ease, box-shadow 180ms ease, background 180ms ease;
+    }
+
+    .primary-button {
+      flex: 1;
+      min-height: 54px;
+      padding: 0 24px;
+      background: var(--accent);
+      color: #fffaf2;
+      box-shadow: 0 14px 24px rgba(111, 72, 42, 0.22);
+    }
+
+    .primary-button:hover,
+    .copy-button:hover {
+      transform: translateY(-1px);
+    }
+
+    .primary-button:active,
+    .copy-button:active {
+      transform: translateY(0);
+    }
+
+    .ghost-button {
+      min-height: 54px;
+      padding: 0 18px;
+      background: transparent;
+      border: 1px solid var(--line);
+      color: var(--muted);
+    }
+
+    .status {
+      min-height: 28px;
+      margin: 14px 4px 0;
+      color: var(--accent-dark);
+      font-size: 0.92rem;
+    }
+
+    .output-card {
+      padding: 30px;
+    }
+
+    .output-header {
+      display: flex;
+      justify-content: space-between;
+      gap: 18px;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: 1.4rem;
+      letter-spacing: -0.02em;
+    }
+
+    .copy-button {
+      flex: none;
+      min-height: 42px;
+      padding: 0 16px;
+      background: var(--accent-soft);
+      color: var(--accent-dark);
+    }
+
+    .output-grid {
+      display: grid;
+      gap: 14px;
+    }
+
+    .output-block {
+      padding: 20px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+      background: rgba(255, 250, 242, 0.62);
+    }
+
+    .output-block h3 {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 0 0 8px;
+      color: var(--accent-dark);
+      font-size: 1rem;
+    }
+
+    .number {
+      display: inline-grid;
+      place-items: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #fff4e6;
+      color: var(--accent);
+      font-size: 0.84rem;
+    }
+
+    .output-block p {
+      margin: 0;
+      color: #3d352d;
+    }
+
+    .empty-state {
+      padding: 28px;
+      border: 1px dashed #d9c8b4;
+      border-radius: var(--radius-md);
+      color: var(--muted);
+      background: rgba(255, 250, 242, 0.46);
+    }
+
+    .empty-state strong {
+      display: block;
+      margin-bottom: 6px;
+      color: var(--text);
+      font-size: 1.05rem;
+    }
+
+    @media (max-width: 860px) {
+      .page {
+        padding-top: 42px;
+      }
+
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+
+      .input-card {
+        position: static;
+      }
+
+      textarea {
+        min-height: 260px;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .page {
+        width: min(100% - 22px, 1080px);
+      }
+
+      .input-card,
+      .output-card {
+        padding: 22px;
+      }
+
+      .controls,
+      .output-header {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .ghost-button,
+      .copy-button {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <section class="hero" aria-labelledby="page-title">
+      <p class="eyebrow">給書寫老師的日常觀察整理工具</p>
+      <h1 id="page-title">書寫貼文骨架產生器</h1>
+      <p class="lead">輸入一段你觀察到的生活情境，工具會把它整理成「情境、表面行為、常見解讀、深層可能原因、可收斂的一句話」五個可延伸成貼文的欄位。</p>
+    </section>
+
+    <section class="workspace" aria-label="貼文骨架產生工作區">
+      <form class="card input-card" id="generatorForm">
+        <label for="observation">請輸入你的日常觀察</label>
+        <p class="hint">可以是一句話，也可以是一小段描述。先不用寫得完整，只要把你看見的狀況放進來。</p>
+        <label for="modeSelect">輸出模式</label>
+        <select id="modeSelect" style="width:100%;min-height:46px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:#fffaf2;color:var(--text);font:inherit;margin-bottom:14px;">
+          <option value="post">貼文骨架模式</option>
+          <option value="guide">書寫引導模式</option>
+        </select>
+        <textarea id="observation" maxlength="600" placeholder="例如：孩子一直頂嘴、唱反調，讓人很想生氣。"></textarea>
+        <div class="controls">
+          <button class="primary-button" type="submit">整理成貼文骨架</button>
+          <button class="ghost-button" type="button" id="rerollButton">再生成一次</button>
+          <button class="ghost-button" type="button" id="sampleButton">放入範例</button>
+        </div>
+        <p class="status" id="status" role="status" aria-live="polite"></p>
+      </form>
+
+      <section class="card output-card" aria-labelledby="result-title">
+        <div class="output-header">
+          <h2 id="result-title">產生結果</h2>
+          <button class="copy-button" type="button" id="copyButton">複製全部</button>
+        </div>
+        <div id="resultArea">
+          <div class="empty-state">
+            <strong>還沒有產生骨架</strong>
+            請在左側輸入一段觀察，按下「整理成貼文骨架」後，這裡會出現五個書寫區塊。
+          </div>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <script>
+    const form = document.querySelector("#generatorForm");
+    const textarea = document.querySelector("#observation");
+    const modeSelect = document.querySelector("#modeSelect");
+    const resultArea = document.querySelector("#resultArea");
+    const statusText = document.querySelector("#status");
+    const sampleButton = document.querySelector("#sampleButton");
+    const rerollButton = document.querySelector("#rerollButton");
+    const copyButton = document.querySelector("#copyButton");
+
+    let latestOutput = "";
+    let generationSeed = 0;
+
+    const modeFields = {
+      post: ["情境", "表面行為", "常見解讀", "深層可能原因", "可收斂的一句話"],
+      guide: ["發生什麼事（事件）", "當下腦中想法", "情緒與身體感受", "如果這是真的，代表我是什麼樣的人（信念）", "我通常會怎麼做（行為）"]
+    };
+
+    const sampleText = "孩子一直頂嘴、唱反調，讓人很想生氣。";
+
+    const topicRules = [
+      {
+        keywords: ["孩子", "小孩", "兒子", "女兒", "學生", "爸", "媽", "親子"],
+        role: "孩子",
+        observer: "大人",
+        relationship: "親子或教學互動",
+        possibleView: "也許孩子正在試著表達自己的想法，只是方式還不夠清楚。",
+        closing: "先把行為看清楚，再慢慢聽見那句還沒說好的話。"
+      },
+      {
+        keywords: ["同事", "主管", "老闆", "客戶", "會議", "職場", "工作"],
+        role: "對方",
+        observer: "自己",
+        relationship: "職場互動",
+        possibleView: "也許對方正在回應當下的壓力、分工或期待，只是還沒有把重點說明白。",
+        closing: "先停在觀察裡，常常比急著下結論更能打開對話。"
+      },
+      {
+        keywords: ["伴侶", "先生", "太太", "男友", "女友", "另一半", "婚姻"],
+        role: "對方",
+        observer: "自己",
+        relationship: "親密關係互動",
+        possibleView: "也許對方在意的是某個還沒被放到桌面上的感受，仍需要更多時間說清楚。",
+        closing: "有些反應不急著解釋，先留下空間讓彼此把話說完。"
+      }
+    ];
+
+    function detectTopic(text) {
+      return topicRules.find((rule) => rule.keywords.some((keyword) => text.includes(keyword))) || {
+        role: "對方",
+        observer: "自己",
+        relationship: "日常互動",
+        possibleView: "也許現場還有一些沒有被說出的背景，需要再多看一點。",
+        closing: "把觀察留下來，答案不一定要立刻出現。"
+      };
+    }
+
+    function normalizeObservation(text) {
+      return text.trim().replace(/\s+/g, " ").replace(/[。！？!?.]+$/g, "");
+    }
+
+    const angleTemplates = [
+      {
+        situation: (topic, input) => `在一段${topic.relationship}裡，${topic.observer}看見了這個畫面：「${input}。」`,
+        behavior: (topic) => `${topic.role}的回應看起來像是在反對、拉開距離，或不太願意照著原本的期待前進。`,
+        interpretation: () => "旁觀或身在其中時，很容易先覺得這是不配合、不尊重，或是在故意讓事情變難。",
+        deeper: (topic) => `${topic.possibleView}這裡可以先保留一點空白，讓使用者再補上現場的細節。`,
+        closing: (topic) => topic.closing
+      },
+      {
+        situation: (topic, input) => `同一個${topic.relationship}場景，也可以先當成一段待釐清的互動：「${input}。」`,
+        behavior: (topic) => `先只看表面，${topic.role}像是在用比較強硬的方式表達不同步，讓對話節奏停住。`,
+        interpretation: () => "另一個常見想法是：是不是誰在故意唱反調，才讓事情一直卡住。",
+        deeper: () => "換個角度，也可能只是彼此正在用不同語言說同一件事。這裡可以補上你觀察到的前後脈絡。",
+        closing: () => "先改變看事情的角度，對話常常就有新的入口。"
+      },
+      {
+        situation: (topic, input) => `把焦點放回現場，這段${topic.relationship}互動可以先記成一句觀察：「${input}。」`,
+        behavior: (topic) => `${topic.role}在當下像是先把立場擺出來，還沒進到互相確認的階段。`,
+        interpretation: (topic) => `很多人會先想把局面拉回可控，${topic.observer}也可能因此更想立刻糾正。`,
+        deeper: () => "也許現在最需要的不是立刻定義對錯，而是把沒說完的部分留在桌面上。這裡可由你補一句最關鍵的細節。",
+        closing: () => "把判斷放慢一點，常常更看得見真正要處理的事。"
+      }
+    ];
+
+    const guideTemplates = [
+      {
+        event: (_, input) => `我看見（或經歷）了這件事：「${input}。」`,
+        thought: () => "我腦中第一個念頭可能是：事情失控了，或我沒有被好好理解。",
+        feeling: () => "情緒上可能會有煩、急、悶；身體可能出現肩膀緊、心跳快、呼吸變淺。",
+        belief: () => "如果這一刻的想法是真的，我可能會把自己看成一個不夠好、做得不夠的人。",
+        action: () => "我通常會先提高音量、立刻糾正，或暫時把自己抽離現場。"
+      },
+      {
+        event: (_, input) => `事件可以先這樣記錄：「${input}。」`,
+        thought: () => "當下我可能會想：為什麼又來了，是不是我說什麼都沒有用。",
+        feeling: () => "情緒可能偏向挫折與不耐，身體可能有胸口悶住、眉頭緊繃的感覺。",
+        belief: () => "如果我完全相信這個念頭，我可能會覺得自己總是處理不好關係。",
+        action: () => "我常見的反應可能是反覆解釋、急著證明，或乾脆不再多說。"
+      },
+      {
+        event: (_, input) => `先不評價，只把事件寫下來：「${input}。」`,
+        thought: () => "我的腦中也許會出現：對方是不是根本不在乎我的感受。",
+        feeling: () => "情緒上可能有委屈或生氣；身體可能感到喉嚨卡住、胃部收緊。",
+        belief: () => "若把這件事往自己身上收，我可能會認定自己不被重視。",
+        action: () => "接下來我可能會變得冷淡、防衛，或想把距離先拉開。"
+      }
+    ];
+
+    function generateSkeleton(input, seed = 0, mode = "post") {
+      const cleanInput = normalizeObservation(input);
+      const topic = detectTopic(cleanInput);
+
+      if (mode === "guide") {
+        const angle = guideTemplates[seed % guideTemplates.length];
+        return {
+          "發生什麼事（事件）": angle.event(topic, cleanInput),
+          "當下腦中想法": angle.thought(topic, cleanInput),
+          "情緒與身體感受": angle.feeling(topic, cleanInput),
+          "如果這是真的，代表我是什麼樣的人（信念）": angle.belief(topic, cleanInput),
+          "我通常會怎麼做（行為）": angle.action(topic, cleanInput)
+        };
+      }
+
+      const angle = angleTemplates[seed % angleTemplates.length];
+      return {
+        "情境": angle.situation(topic, cleanInput),
+        "表面行為": angle.behavior(topic, cleanInput),
+        "常見解讀": angle.interpretation(topic, cleanInput),
+        "深層可能原因": angle.deeper(topic, cleanInput),
+        "可收斂的一句話": angle.closing(topic, cleanInput)
+      };
+    }
+
+    function renderResult(output, mode = "post") {
+      const fields = modeFields[mode] || modeFields.post;
+      resultArea.innerHTML = "";
+
+      fields.forEach((field, index) => {
+        const article = document.createElement("article");
+        article.className = "output-block";
+
+        const title = document.createElement("h3");
+        const number = document.createElement("span");
+        number.className = "number";
+        number.textContent = index + 1;
+        title.append(number, field);
+
+        const paragraph = document.createElement("p");
+        paragraph.textContent = output[field];
+
+        article.append(title, paragraph);
+        resultArea.append(article);
+      });
+
+      latestOutput = fields.map((field) => `${field}：\n${output[field]}`).join("\n\n");
+    }
+
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const value = textarea.value.trim();
+
+      if (!value) {
+        statusText.textContent = "請先輸入一段日常觀察。";
+        textarea.focus();
+        return;
+      }
+
+      generationSeed = 0;
+      renderResult(generateSkeleton(value, generationSeed, modeSelect.value), modeSelect.value);
+      statusText.textContent = "已整理成五個貼文骨架欄位。";
+    });
+
+    rerollButton.addEventListener("click", () => {
+      const value = textarea.value.trim();
+
+      if (!value) {
+        statusText.textContent = "請先輸入一段日常觀察，再生成不同角度。";
+        textarea.focus();
+        return;
+      }
+
+      generationSeed += 1;
+      renderResult(generateSkeleton(value, generationSeed, modeSelect.value), modeSelect.value);
+      statusText.textContent = "已用同一段輸入，重新生成不同角度。";
+    });
+
+    sampleButton.addEventListener("click", () => {
+      textarea.value = sampleText;
+      textarea.focus();
+      statusText.textContent = "已放入範例，可以直接產生或再自行修改。";
+    });
+
+    copyButton.addEventListener("click", async () => {
+      if (!latestOutput) {
+        statusText.textContent = "目前還沒有可複製的內容。";
+        return;
+      }
+
+      try {
+        await navigator.clipboard.writeText(latestOutput);
+        statusText.textContent = "已複製全部骨架。";
+      } catch (error) {
+        statusText.textContent = "瀏覽器不支援自動複製，請手動選取結果文字。";
+      }
+    });
+  </script>
+</body>
+</html>
